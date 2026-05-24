@@ -1,0 +1,91 @@
+generator client {
+provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Member {
+  id                 Int            @id @default(autoincrement())
+  email              String         @unique
+  password           String
+  role               String         @default("MEMBER")
+  firstName          String
+  lastName           String
+  phone              String?
+  healthReportExpiry DateTime?
+  isActive           Boolean        @default(true)
+  walletBalance      Float          @default(0) // YENİ: Cüzdan Bakiyesi
+  createdAt          DateTime       @default(now())
+  subscriptions      Subscription[]
+  attendances        Attendance[]
+}
+
+model Package {
+  id            Int            @id @default(autoincrement())
+  name          String
+  price         Decimal
+  allowedDays   String[]
+  timeRange     String
+  branch        String         @default("Fitness") // YENİ: Branş (Fitness, Yoga, Havuz vs.)
+  isCampaign    Boolean        @default(false)     // YENİ: Kampanya mı?
+  subscriptions Subscription[]
+}
+
+
+model Staff {
+  id       Int       @id @default(autoincrement())
+  name     String
+  role     String    
+  salary   Decimal   
+  payrolls Payroll[]
+}
+
+model Payroll {
+  id        Int      @id @default(autoincrement())
+  staffId   Int
+  amount    Decimal
+  date      DateTime @default(now())
+  staff     Staff    @relation(fields: [staffId], references: [id])
+}
+
+model Attendance {
+  id        Int       @id @default(autoincrement())
+  memberId  Int
+  checkIn   DateTime  @default(now())
+  checkOut  DateTime? // Çıkış yapılana kadar boş kalır
+  member    Member    @relation(fields: [memberId], references: [id])
+}
+
+model Subscription {
+  id            Int      @id @default(autoincrement())
+  memberId      Int
+  packageId     Int
+  startDate     DateTime
+  endDate       DateTime
+  paymentStatus String   @default("pending")
+  paymentType   String   // "monthly" veya "one-time" (BURAYI EKLE)
+  member        Member   @relation(fields: [memberId], references: [id])
+  package       Package  @relation(fields: [packageId], references: [id])
+}
+
+model Equipment {
+  id                  Int              @id @default(autoincrement())
+  name                String
+  serialNumber        String           @unique
+  status              String           @default("active") // "active", "maintenance", "repair"
+  nextMaintenanceDate DateTime?
+  maintenanceLogs     MaintenanceLog[]
+}
+
+model MaintenanceLog {
+  id            Int       @id @default(autoincrement())
+  equipmentId   Int
+  actionType    String    // "maintenance" veya "repair"
+  cost          Decimal
+  actionDate    DateTime  @default(now())
+  description   String?
+
+  equipment     Equipment @relation(fields: [equipmentId], references: [id])
+}
